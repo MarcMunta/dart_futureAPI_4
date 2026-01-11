@@ -1,24 +1,98 @@
+import 'dart:io';
+
 import 'package:dart_future_api_4/dart_future_api_4.dart';
 
 Future<void> main() async {
   final swapi = SwapiClient();
 
   try {
-    print('a)');
-    await mostrarListadoPlanetas(swapi, maxPlanets: 10);
-    print('b)');
-    await mostrarHabitantesDePlaneta(
-      swapi,
-      1,
-      maxResidents: 10,
-      maxPeopleToScan: 30,
-    );
-    print('c)');
-    await mostrarHomeworldDePersonaje(swapi, 1);
-    print('d)');
-    await mostrarPeliculaDeVehiculo(swapi, 4);
+    await _menuInteractivo(swapi);
   } finally {
     swapi.close();
+  }
+}
+
+Future<void> _menuInteractivo(SwapiClient swapi) async {
+  while (true) {
+    stdout.writeln('');
+    stdout.writeln('=== Actividad 4 - SWAPI (Future) ===');
+    stdout.writeln('a) Listado de planetas');
+    stdout.writeln('b) Habitantes de un planeta (por id)');
+    stdout.writeln('c) Homeworld de un personaje (por id)');
+    stdout.writeln('d) Película de un vehículo (por id)');
+    stdout.writeln('x) Salir');
+
+    final opcion = _readLine('Elige opción (a/b/c/d/x): ')?.toLowerCase();
+    if (opcion == null || opcion == 'x') {
+      stdout.writeln('Saliendo...');
+      return;
+    }
+
+    try {
+      switch (opcion) {
+        case 'a':
+          final maxPlanets = _readInt('¿Cuántos planetas mostrar? (10): ',
+              defaultValue: 10);
+          await mostrarListadoPlanetas(swapi, maxPlanets: maxPlanets);
+          break;
+        case 'b':
+          final planetId = _readInt('Id del planeta (ej: 1): ');
+          final maxResidents = _readInt('Máx. habitantes a mostrar (10): ',
+              defaultValue: 10);
+          final maxPeopleToScan =
+              _readInt('Máx. personas a escanear (30): ', defaultValue: 30);
+          await mostrarHabitantesDePlaneta(
+            swapi,
+            planetId,
+            maxResidents: maxResidents,
+            maxPeopleToScan: maxPeopleToScan,
+          );
+          break;
+        case 'c':
+          final personId = _readInt('Id del personaje (ej: 1): ');
+          await mostrarHomeworldDePersonaje(swapi, personId);
+          break;
+        case 'd':
+          final vehicleId = _readInt('Id del vehículo (ej: 4): ');
+          await mostrarPeliculaDeVehiculo(swapi, vehicleId);
+          break;
+        default:
+          stdout.writeln('Opción no válida.');
+      }
+    } catch (e) {
+      stderr.writeln('Error: $e');
+    }
+  }
+}
+
+String? _readLine(String prompt) {
+  stdout.write(prompt);
+  return stdin.readLineSync();
+}
+
+int _readInt(
+  String prompt, {
+  int? defaultValue,
+}) {
+  while (true) {
+    final raw = _readLine(prompt);
+
+    if (raw == null) {
+      if (defaultValue != null) return defaultValue;
+      throw Exception('Entrada finalizada (stdin cerrado)');
+    }
+
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty && defaultValue != null) {
+      return defaultValue;
+    }
+
+    final parsed = int.tryParse(trimmed);
+    if (parsed != null) {
+      return parsed;
+    }
+
+    stdout.writeln('Introduce un número válido.');
   }
 }
 
